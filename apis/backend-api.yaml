@@ -1,0 +1,1005 @@
+openapi: 3.1.0
+info:
+  title: WealthPath API
+  description: REST API for WealthPath personal finance application
+  version: 1.0.0
+  contact:
+    name: WealthPath Team
+
+servers:
+  - url: https://api.wealthpath.app
+    description: Production server
+  - url: http://localhost:8080
+    description: Development server
+
+security:
+  - bearerAuth: []
+
+tags:
+  - name: Authentication
+    description: User authentication and profile management
+  - name: Transactions
+    description: Financial transaction management
+  - name: Budgets
+    description: Budget tracking
+  - name: Savings
+    description: Savings goal management
+  - name: Debts
+    description: Debt tracking and calculations
+  - name: Recurring
+    description: Recurring transactions
+  - name: Dashboard
+    description: Dashboard aggregation
+  - name: Reports
+    description: Financial reports
+  - name: Interest Rates
+    description: Bank interest rate data
+  - name: Notifications
+    description: Push notification management
+  - name: AI Chat
+    description: AI financial assistant
+
+paths:
+  # Authentication
+  /api/auth/register:
+    post:
+      tags: [Authentication]
+      summary: Register new user
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterInput'
+      responses:
+        '201':
+          description: User created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '409':
+          description: Email already exists
+
+  /api/auth/login:
+    post:
+      tags: [Authentication]
+      summary: Login user
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginInput'
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          description: Invalid credentials
+
+  /api/auth/me:
+    get:
+      tags: [Authentication]
+      summary: Get current user
+      responses:
+        '200':
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+
+  /api/auth/settings:
+    put:
+      tags: [Authentication]
+      summary: Update user settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateSettingsInput'
+      responses:
+        '200':
+          description: Settings updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+
+  # 2FA
+  /api/auth/2fa/setup:
+    post:
+      tags: [Authentication]
+      summary: Setup 2FA
+      responses:
+        '200':
+          description: 2FA setup data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TOTPSetupResponse'
+
+  /api/auth/2fa/verify:
+    post:
+      tags: [Authentication]
+      summary: Verify and enable 2FA
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                code:
+                  type: string
+              required: [code]
+      responses:
+        '200':
+          description: 2FA enabled
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  backupCodes:
+                    type: array
+                    items:
+                      type: string
+
+  # Transactions
+  /api/transactions:
+    get:
+      tags: [Transactions]
+      summary: List transactions
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 0
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [income, expense]
+        - name: category
+          in: query
+          schema:
+            type: string
+        - name: startDate
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: endDate
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Transaction list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Transaction'
+
+    post:
+      tags: [Transactions]
+      summary: Create transaction
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTransactionInput'
+      responses:
+        '201':
+          description: Transaction created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transaction'
+
+  /api/transactions/{id}:
+    get:
+      tags: [Transactions]
+      summary: Get transaction
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Transaction details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transaction'
+
+    put:
+      tags: [Transactions]
+      summary: Update transaction
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTransactionInput'
+      responses:
+        '200':
+          description: Transaction updated
+
+    delete:
+      tags: [Transactions]
+      summary: Delete transaction
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Transaction deleted
+
+  # Budgets
+  /api/budgets:
+    get:
+      tags: [Budgets]
+      summary: List budgets with spent amounts
+      responses:
+        '200':
+          description: Budget list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BudgetWithSpent'
+
+    post:
+      tags: [Budgets]
+      summary: Create budget
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateBudgetInput'
+      responses:
+        '201':
+          description: Budget created
+
+  # Savings Goals
+  /api/savings-goals:
+    get:
+      tags: [Savings]
+      summary: List savings goals with projections
+      responses:
+        '200':
+          description: Goals list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SavingsGoalWithProjection'
+
+    post:
+      tags: [Savings]
+      summary: Create savings goal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSavingsGoalInput'
+      responses:
+        '201':
+          description: Goal created
+
+  /api/savings-goals/{id}/contribute:
+    post:
+      tags: [Savings]
+      summary: Add contribution to goal
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                amount:
+                  type: number
+              required: [amount]
+      responses:
+        '200':
+          description: Contribution added
+
+  # Debts
+  /api/debts:
+    get:
+      tags: [Debts]
+      summary: List debts
+      responses:
+        '200':
+          description: Debt list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Debt'
+
+  /api/debts/summary:
+    get:
+      tags: [Debts]
+      summary: Get debt summary
+      responses:
+        '200':
+          description: Debt summary
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DebtSummary'
+
+  /api/debts/{id}/payoff-plan:
+    get:
+      tags: [Debts]
+      summary: Get payoff plan
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: monthlyPayment
+          in: query
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Payoff plan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayoffPlan'
+
+  /api/debts/calculator:
+    get:
+      tags: [Debts]
+      summary: Calculate interest
+      security: []
+      parameters:
+        - name: principal
+          in: query
+          required: true
+          schema:
+            type: number
+        - name: interestRate
+          in: query
+          required: true
+          schema:
+            type: number
+        - name: termMonths
+          in: query
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Calculation result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InterestCalculatorResult'
+
+  # Dashboard
+  /api/dashboard:
+    get:
+      tags: [Dashboard]
+      summary: Get current month dashboard
+      responses:
+        '200':
+          description: Dashboard data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardData'
+
+  /api/dashboard/monthly/{year}/{month}:
+    get:
+      tags: [Dashboard]
+      summary: Get specific month dashboard
+      parameters:
+        - name: year
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: month
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 12
+      responses:
+        '200':
+          description: Dashboard data
+
+  # Reports
+  /api/reports/monthly:
+    get:
+      tags: [Reports]
+      summary: Get monthly report
+      parameters:
+        - name: year
+          in: query
+          required: true
+          schema:
+            type: integer
+        - name: month
+          in: query
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Monthly report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MonthlyReport'
+
+  /api/reports/category-trends:
+    get:
+      tags: [Reports]
+      summary: Get category spending trends
+      parameters:
+        - name: months
+          in: query
+          schema:
+            type: integer
+            default: 6
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+      responses:
+        '200':
+          description: Category trends
+
+  # Interest Rates
+  /api/interest-rates:
+    get:
+      tags: [Interest Rates]
+      summary: List interest rates
+      security: []
+      parameters:
+        - name: type
+          in: query
+          schema:
+            type: string
+            default: deposit
+        - name: term
+          in: query
+          schema:
+            type: integer
+        - name: bank
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Rate list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/InterestRate'
+
+  /api/interest-rates/best:
+    get:
+      tags: [Interest Rates]
+      summary: Get best rates for term
+      security: []
+      parameters:
+        - name: term
+          in: query
+          required: true
+          schema:
+            type: integer
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 5
+      responses:
+        '200':
+          description: Best rates
+
+  /api/interest-rates/banks:
+    get:
+      tags: [Interest Rates]
+      summary: Get supported banks
+      security: []
+      responses:
+        '200':
+          description: Bank list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Bank'
+
+  # AI Chat
+  /api/chat:
+    post:
+      tags: [AI Chat]
+      summary: Send message to AI assistant
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                message:
+                  type: string
+              required: [message]
+      responses:
+        '200':
+          description: AI response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatResponse'
+
+  # Health
+  /api/health:
+    get:
+      tags: [System]
+      summary: Health check
+      security: []
+      responses:
+        '200':
+          description: Service healthy
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        name:
+          type: string
+        currency:
+          type: string
+        totpEnabled:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+
+    RegisterInput:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+        name:
+          type: string
+        currency:
+          type: string
+          default: USD
+      required: [email, password, name]
+
+    LoginInput:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+      required: [email, password]
+
+    AuthResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        user:
+          $ref: '#/components/schemas/User'
+        requiresTOTP:
+          type: boolean
+        tempToken:
+          type: string
+
+    UpdateSettingsInput:
+      type: object
+      properties:
+        name:
+          type: string
+        currency:
+          type: string
+
+    TOTPSetupResponse:
+      type: object
+      properties:
+        secret:
+          type: string
+        qrCodeUrl:
+          type: string
+        manualEntry:
+          type: string
+
+    Transaction:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum: [income, expense]
+        amount:
+          type: string
+        currency:
+          type: string
+        category:
+          type: string
+        description:
+          type: string
+        date:
+          type: string
+          format: date
+        createdAt:
+          type: string
+          format: date-time
+
+    CreateTransactionInput:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [income, expense]
+        amount:
+          type: number
+        currency:
+          type: string
+        category:
+          type: string
+        description:
+          type: string
+        date:
+          type: string
+          format: date
+      required: [type, amount, category]
+
+    UpdateTransactionInput:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [income, expense]
+        amount:
+          type: number
+        category:
+          type: string
+        description:
+          type: string
+        date:
+          type: string
+          format: date
+
+    BudgetWithSpent:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        category:
+          type: string
+        amount:
+          type: string
+        currency:
+          type: string
+        period:
+          type: string
+          enum: [weekly, monthly, yearly]
+        spent:
+          type: string
+        remaining:
+          type: string
+        percentage:
+          type: number
+
+    CreateBudgetInput:
+      type: object
+      properties:
+        category:
+          type: string
+        amount:
+          type: number
+        currency:
+          type: string
+        period:
+          type: string
+          enum: [weekly, monthly, yearly]
+        startDate:
+          type: string
+          format: date
+        enableRollover:
+          type: boolean
+      required: [category, amount]
+
+    SavingsGoalWithProjection:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        targetAmount:
+          type: string
+        currentAmount:
+          type: string
+        currency:
+          type: string
+        targetDate:
+          type: string
+          format: date
+        monthlyContributionRate:
+          type: string
+        estimatedCompletionDate:
+          type: string
+          format: date
+        monthsToCompletion:
+          type: integer
+        isOnTrack:
+          type: boolean
+
+    CreateSavingsGoalInput:
+      type: object
+      properties:
+        name:
+          type: string
+        targetAmount:
+          type: number
+        currency:
+          type: string
+        targetDate:
+          type: string
+          format: date
+        color:
+          type: string
+        icon:
+          type: string
+      required: [name, targetAmount]
+
+    Debt:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        type:
+          type: string
+          enum: [mortgage, auto_loan, student_loan, credit_card, personal_loan, other]
+        originalAmount:
+          type: string
+        currentBalance:
+          type: string
+        interestRate:
+          type: string
+        minimumPayment:
+          type: string
+        currency:
+          type: string
+        dueDay:
+          type: integer
+
+    DebtSummary:
+      type: object
+      properties:
+        totalDebt:
+          type: string
+        debtCount:
+          type: integer
+        debtFreeDate:
+          type: string
+          format: date
+        monthsToDebtFree:
+          type: integer
+        totalInterestCost:
+          type: string
+
+    PayoffPlan:
+      type: object
+      properties:
+        debtId:
+          type: string
+          format: uuid
+        currentBalance:
+          type: string
+        monthlyPayment:
+          type: string
+        totalInterest:
+          type: string
+        totalPayment:
+          type: string
+        payoffDate:
+          type: string
+          format: date
+        monthsToPayoff:
+          type: integer
+
+    InterestCalculatorResult:
+      type: object
+      properties:
+        monthlyPayment:
+          type: string
+        totalPayment:
+          type: string
+        totalInterest:
+          type: string
+        payoffDate:
+          type: string
+          format: date
+
+    DashboardData:
+      type: object
+      properties:
+        totalIncome:
+          type: string
+        totalExpenses:
+          type: string
+        netCashFlow:
+          type: string
+        totalSavings:
+          type: string
+        totalDebt:
+          type: string
+        budgetSummary:
+          type: array
+          items:
+            $ref: '#/components/schemas/BudgetWithSpent'
+        savingsGoals:
+          type: array
+          items:
+            $ref: '#/components/schemas/SavingsGoalWithProjection'
+        recentTransactions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Transaction'
+        expensesByCategory:
+          type: object
+          additionalProperties:
+            type: string
+
+    MonthlyReport:
+      type: object
+      properties:
+        year:
+          type: integer
+        month:
+          type: integer
+        currency:
+          type: string
+        totalIncome:
+          type: string
+        totalExpenses:
+          type: string
+        netSavings:
+          type: string
+        savingsRate:
+          type: number
+        topCategories:
+          type: array
+          items:
+            type: object
+        anomalies:
+          type: array
+          items:
+            type: object
+
+    InterestRate:
+      type: object
+      properties:
+        id:
+          type: integer
+        bankCode:
+          type: string
+        bankName:
+          type: string
+        productType:
+          type: string
+        termMonths:
+          type: integer
+        termLabel:
+          type: string
+        rate:
+          type: string
+        currency:
+          type: string
+
+    Bank:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        nameVi:
+          type: string
+        logo:
+          type: string
+        website:
+          type: string
+
+    ChatResponse:
+      type: object
+      properties:
+        response:
+          type: string
+        action:
+          type: object
