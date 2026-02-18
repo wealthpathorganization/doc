@@ -2,6 +2,48 @@
 
 This directory contains comprehensive C4 architecture documentation for the WealthPath personal finance application.
 
+## Organization Repositories
+
+The WealthPath project spans multiple repositories under the [`wealthpathorganization`](https://github.com/wealthpathorganization) GitHub organization:
+
+| Repository | Language | Description | Links |
+|-----------|----------|-------------|-------|
+| [`doc`](https://github.com/wealthpathorganization/doc) | Markdown | C4 architecture documentation, OpenAPI specs, SpecKit workflow | *this repo* |
+| [`backend`](https://github.com/wealthpathorganization/backend) | Go | REST API server (chi/v5), business logic, Flyway DB migrations | [Component](./c4-component-backend-api.md) · [Handlers](./c4-code-backend-handlers.md) · [Services](./c4-code-backend-services.md) · [Repositories](./c4-code-backend-repositories.md) · [Core](./c4-code-backend-core.md) |
+| [`frontend`](https://github.com/wealthpathorganization/frontend) | TypeScript | Next.js 14 web application with React 18, TailwindCSS, Zustand | [Component](./c4-component-frontend-web.md) · [Code](./c4-code-frontend.md) |
+| [`WealthPath`](https://github.com/wealthpathorganization/WealthPath) | Go | Mobile application (React Native / Expo 54) | [Component](./c4-component-mobile-app.md) · [Code](./c4-code-mobile.md) |
+| [`infra-terraform`](https://github.com/wealthpathorganization/infra-terraform) | HCL | Infrastructure as Code - Terraform/Terragrunt for DigitalOcean provisioning | [Infrastructure](./c4-component-infrastructure.md) · [Code](./c4-code-infrastructure.md) |
+| [`infra-ansible`](https://github.com/wealthpathorganization/infra-ansible) | Shell | Configuration management - Ansible playbooks for deployment & server setup | [Infrastructure](./c4-component-infrastructure.md) · [Code](./c4-code-infrastructure.md) |
+
+### Repository Relationship Diagram
+
+```
+                    ┌──────────────────┐
+                    │       doc        │  Architecture docs,
+                    │   (this repo)    │  API specs, SpecKit
+                    └────────┬─────────┘
+                             │ documents
+          ┌──────────────────┼──────────────────┐
+          ▼                  ▼                  ▼
+  ┌───────────────┐ ┌───────────────┐ ┌───────────────┐
+  │   frontend    │ │    backend    │ │  WealthPath   │
+  │  (Next.js)    │ │    (Go)      │ │ (Mobile App)  │
+  └───────┬───────┘ └───────┬───────┘ └───────┬───────┘
+          │                 │                  │
+          └────────►  REST API  ◄──────────────┘
+                         │
+                    ┌────▼────┐
+                    │PostgreSQL│
+                    └────┬────┘
+                         │
+          ┌──────────────┼──────────────┐
+          ▼                             ▼
+  ┌───────────────┐           ┌─────────────────┐
+  │infra-terraform│           │  infra-ansible   │
+  │ (provisioning)│           │  (deployment)    │
+  └───────────────┘           └─────────────────┘
+```
+
 ## Documentation Structure
 
 ### Overview Documents
